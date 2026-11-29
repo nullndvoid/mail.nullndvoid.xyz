@@ -1,0 +1,18 @@
+# Dev overrides: docker compose -f compose.yaml -f compose.dev.yaml up --build
+services:
+  app:
+    build:
+      dockerfile: Dockerfile.dev
+    restart: "no"
+    ports: !override
+      - "3000:3000"
+    volumes:
+      - .:/app
+      - go-build-cache:/root/.cache/go-build
+      - go-mod-cache:/go/pkg/mod
+      - dev-data:/data
+
+volumes:
+  go-build-cache:
+  go-mod-cache:
+  dev-data:
