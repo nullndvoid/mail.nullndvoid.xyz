@@ -8,7 +8,7 @@ Go `fiber` server, `sqlite3` DBMS. Migrations are handled by `goose`, and CRUD b
 
 Identity management is using OIDC, talking to a local container running [kanidm](https://kanidm.com), I just cache updated information in DBMS on fresh logins.
 
-I am also running Postfix and Dovecot.
+I am also running Postfix and Dovecot, and our DBMS acts as the source of truth for both on my server.
 
 # Setup Instructions
 
