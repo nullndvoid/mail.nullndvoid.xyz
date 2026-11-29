@@ -1,3 +1,5 @@
-# tempmailgen: A web app to make me temporary emails
+# mail.nullndvoid.xyz
 
-This is just for fun and learning some Go, CSS, and JS.
+A web app to manage email accounts and possibly do webmail later.
+
+
