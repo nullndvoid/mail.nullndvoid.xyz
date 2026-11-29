@@ -2,9 +2,18 @@
 
 A web app to manage email accounts and possibly do webmail later.
 
+# Software Stack
+
+Go `fiber` server, `sqlite3` DBMS. Migrations are handled by `goose`, and CRUD boilerplate is handled by `sqlc`.
+
+Identity management is using OIDC, talking to a local container running [kanidm](https://kanidm.com), I just cache updated information in DBMS on fresh logins.
+
+I am also running Postfix and Dovecot.
+
 # Setup Instructions
 
 - Create a .env file with desired DATABASE_URI.
+- Install sqlc, e.g. `go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest`
 - Run `docker compose -f compose.yaml up -d` to start the release container.
   - Or run `docker compose -f compose.yaml -f compose.dev.yaml up -d` to start a development
     container with hot reloading enabled.

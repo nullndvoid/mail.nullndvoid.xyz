@@ -14,6 +14,8 @@ import (
 	"github.com/joho/godotenv"
 	_ "github.com/mattn/go-sqlite3"
 	"github.com/pkg/errors"
+
+	repo "codeberg.org/nullndvoid/mail/db"
 )
 
 // How long the program should wait before shutdown.
@@ -27,6 +29,12 @@ type App struct {
 	fiber *fiber.App
 }
 
+// Sets up routing rules and middleware for Fiber.
+func configureFiberRoutes(app *fiber.App) {
+	api := app.Group("/api")
+	_ = api
+}
+
 // Starts the server or returns an error if something failed on initialisation.
 func startServer(addr string) (*App, error) {
 	dbUri := os.Getenv("DATABASE_URI")
@@ -35,18 +43,26 @@ func startServer(addr string) (*App, error) {
 		return nil, errors.New("Please set DATABASE_URI")
 	}
 
-	log.Printf("Opening database at %s", dbUri)
+	dsn := "file:" + dbUri + "?_foreign_keys=on&_journal_mode=WAL&_busy_timeout=5000"
 
-	db, err := sql.Open("sqlite3", dbUri)
+	log.Printf("Opening database at %s", dsn)
+
+	conn, err := sql.Open("sqlite3", dsn)
 	if err != nil {
 		return nil, errors.Wrap(err, "Failed to open DB")
 	}
 
-	if err := db.Ping(); err != nil {
+	if err := conn.Ping(); err != nil {
 		return nil, errors.Wrap(err, "Failed to connect to DB")
 	}
 
+	if err := repo.InitSchema(conn); err != nil {
+		return nil, errors.Wrap(err, "Could not apply schemas to DB")
+	}
+
 	app := fiber.New()
+
+	configureFiberRoutes(app)
 
 	go func() {
 		if err := app.Listen(addr); err != nil {
@@ -56,7 +72,7 @@ func startServer(addr string) (*App, error) {
 		}
 	}()
 
-	return &App{db, app}, nil
+	return &App{conn, app}, nil
 }
 
 // Shuts the server down gracefully, respecting the deadline in ctx.
