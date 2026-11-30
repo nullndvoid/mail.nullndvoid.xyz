@@ -5,7 +5,7 @@ tmp_dir = "tmp"
   cmd = "go build -buildvcs=false -o /tmp/server ."
   entrypoint = ["/tmp/server"]
   include_ext = ["go", "html", "tmpl", "css", "js", "sql"]
-  exclude_dir = [".git", ".vscode", "tmp", "vendor"]
+  exclude_dir = [".git", ".vscode", "tmp", "vendor", "data"]
   exclude_regex = ["_test\\.go$"]
   delay = 500
   send_interrupt = true

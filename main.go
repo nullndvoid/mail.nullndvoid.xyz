@@ -48,12 +48,9 @@ func startServer(addr string) (*App, error) {
 		return nil, errors.New("Please set DATABASE_URI")
 	}
 
-	dsn := "file:" + dbUri + "?_foreign_keys=on&_journal_mode=WAL&_busy_timeout=5000"
+	dsn := "file:" + dbUri + "?_foreign_keys=on&_journal_mode=DELETE&_busy_timeout=5000"
 
 	log.Printf("Opening database at %s", dsn)
-
-	// Ensure that a created database file is group writable.
-	_ = syscall.Umask(0o0007)
 
 	conn, err := sql.Open("sqlite3", dsn)
 	if err != nil {
@@ -62,6 +59,10 @@ func startServer(addr string) (*App, error) {
 
 	if err := conn.Ping(); err != nil {
 		return nil, errors.Wrap(err, "Failed to connect to DB")
+	}
+
+	if err := os.Chmod(dbUri, 0o660); err != nil {
+		return nil, errors.Wrap(err, "Failed to make DB group-writable")
 	}
 
 	if err := repo.InitSchema(conn); err != nil {

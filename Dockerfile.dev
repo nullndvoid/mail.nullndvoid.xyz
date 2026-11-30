@@ -1,6 +1,20 @@
 FROM golang:1.27.4-trixie
 
-RUN go install github.com/air-verse/air@v1.67.4
+# Run as the host user so files written to bind mounts (./data, ./tmp) stay owned by it.
+# Otherwise you would run into issues with root or something else owning the files.
+ARG UID=1000
+ARG GID=1000
+
+# Install Air system-wide.
+RUN GOBIN=/usr/local/bin GOCACHE=/tmp/gocache GOMODCACHE=/tmp/gomod \
+    go install github.com/air-verse/air@v1.67.4 \
+    && rm -rf /tmp/gocache /tmp/gomod
+
+# Go caches live in one user-owned dir, see go-cache volume in compose.dev.yaml.
+ENV HOME=/tmp GOCACHE=/cache/go-build GOMODCACHE=/cache/mod
+RUN install -d -o ${UID} -g ${GID} /cache /cache/go-build /cache/mod
+
+USER ${UID}:${GID}
 
 WORKDIR /app
 COPY go.mod go.sum ./

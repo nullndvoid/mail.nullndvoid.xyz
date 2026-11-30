@@ -12,6 +12,7 @@ services:
       SERVER_ADDRESS: ":3000"
     ports:
       - "127.0.0.1:3000:3000"
+    # Change to suit the user required in your deployment.
     user: "990:989"
     volumes:
       - /var/lib/mail-admin:/data

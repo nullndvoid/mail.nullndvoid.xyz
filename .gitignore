@@ -31,3 +31,6 @@ go.work.sum
 # .idea/
 # .vscode/
 tmp
+# Local dev database
+data/*
+!data/.gitkeep

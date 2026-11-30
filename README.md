@@ -18,9 +18,19 @@ I am also running Postfix and Dovecot, and our DBMS acts as the source of truth 
   - Or run `docker compose -f compose.yaml -f compose.dev.yaml up -d` to start a development
     container with hot reloading enabled.
 
+## Seeding the DB
+
+To add some test data to the DB, run:
+
+```
+docker compose -f compose.yaml -f compose.dev.yaml up --build -d
+sqlite3 data/main.db < db/seed/dev.sql
+```
+
 # Environment Variables
 
 - `DATABASE_URI`: The URI to the database file. This should be a path. **Required**.
 - `SERVER_ADDRESS`: The address to pass to Fiber. Not required, but will default to `:3000`.
 - `SHUTDOWN_TIMEOUT_SECS`: The number of seconds to wait for graceful cleanup before forced exit.
 - `SUPPRESS_DOTENV_ERROR`: Used in Docker since there's no point copying .env over when Docker Compose exists.
+- `DEV_UID` / `DEV_GID`: Dev container only. The user and group the container runs as, so files it writes to `data/` and `tmp/`.

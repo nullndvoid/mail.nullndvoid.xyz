@@ -3,19 +3,18 @@ services:
   app:
     build:
       dockerfile: Dockerfile.dev
+      args:
+        UID: ${DEV_UID:-1000}
+        GID: ${DEV_GID:-1000}
     restart: "no"
-    # The prod uid/gid only mean something on the server.
-    # Dev image expects root:root.
-    user: !reset null
+    # Set DEV_UID / DEV_GID in .env if needed.
+    user: "${DEV_UID:-1000}:${DEV_GID:-1000}"
     ports: !override
       - "3000:3000"
     volumes:
       - .:/app
-      - go-build-cache:/root/.cache/go-build
-      - go-mod-cache:/go/pkg/mod
-      - dev-data:/data
+      - go-cache:/cache
+      - ./data:/data
 
 volumes:
-  go-build-cache:
-  go-mod-cache:
-  dev-data:
+  go-cache:
