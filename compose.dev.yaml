@@ -4,6 +4,9 @@ services:
     build:
       dockerfile: Dockerfile.dev
     restart: "no"
+    # The prod uid/gid only mean something on the server.
+    # Dev image expects root:root.
+    user: !reset null
     ports: !override
       - "3000:3000"
     volumes:

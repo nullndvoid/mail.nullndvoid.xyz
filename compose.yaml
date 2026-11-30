@@ -1,5 +1,6 @@
 services:
   app:
+    image: mail:alpha
     env_file:
       - .env
     build:
@@ -11,8 +12,6 @@ services:
       SERVER_ADDRESS: ":3000"
     ports:
       - "127.0.0.1:3000:3000"
+    user: "990:989"
     volumes:
-      - data:/data
-
-volumes:
-  data:
+      - /var/lib/mail-admin:/data

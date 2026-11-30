@@ -6,3 +6,7 @@ tmp/
 vendor/
 *.md
 Dockerfile
+.air.toml
+.claude
+compose*.yaml
+Dockerfile.dev

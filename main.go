@@ -24,6 +24,9 @@ const DefaultShutdownTimeoutSeconds = 30
 // The default fiber server address to set if not given in environment.
 const DefaultServerAddress = ":3000"
 
+// Set by the compiler for logging purposes.
+var version = "dev"
+
 type App struct {
 	db    *sql.DB
 	fiber *fiber.App
@@ -37,6 +40,8 @@ func configureFiberRoutes(app *fiber.App) {
 
 // Starts the server or returns an error if something failed on initialisation.
 func startServer(addr string) (*App, error) {
+	log.Printf("mail.nullndvoid.xyz %s starting...", version)
+
 	dbUri := os.Getenv("DATABASE_URI")
 	if dbUri == "" {
 		log.Printf("Please set DATABASE_URI!")
@@ -46,6 +51,9 @@ func startServer(addr string) (*App, error) {
 	dsn := "file:" + dbUri + "?_foreign_keys=on&_journal_mode=WAL&_busy_timeout=5000"
 
 	log.Printf("Opening database at %s", dsn)
+
+	// Ensure that a created database file is group writable.
+	_ = syscall.Umask(0o0007)
 
 	conn, err := sql.Open("sqlite3", dsn)
 	if err != nil {
