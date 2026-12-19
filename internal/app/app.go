@@ -117,7 +117,7 @@ func New() (*App, error) {
 	}
 
 	var engine *html.Engine
-	if os.Getenv("ENVIRONMENT") == "DEV" {
+	if os.Getenv("ENVIRONMENT") == "dev" {
 		engine = html.New("./templates", ".html")
 		engine.Reload(true)
 	} else {

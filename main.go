@@ -12,6 +12,7 @@ import (
 	"codeberg.org/nullndvoid/mail/internal"
 	"codeberg.org/nullndvoid/mail/internal/api"
 	"codeberg.org/nullndvoid/mail/internal/app"
+	"codeberg.org/nullndvoid/mail/internal/web"
 	"github.com/joho/godotenv"
 	_ "github.com/mattn/go-sqlite3"
 )
@@ -38,7 +39,8 @@ func main() {
 		log.Println(err)
 		os.Exit(1)
 	}
-	api.ConfigureFiberRoutes(srv.Fiber)
+	api.RegisterRoutes(srv.Fiber)
+	web.RegisterRoutes(srv.Fiber)
 	app.Run(srv, addr)
 
 	quit := make(chan os.Signal, 1)

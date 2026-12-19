@@ -4,7 +4,6 @@ import (
 	"log"
 	"strings"
 
-	a "codeberg.org/nullndvoid/mail/internal/auth"
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/extractors"
 	"github.com/gofiber/fiber/v3/middleware/csrf"
@@ -43,7 +42,7 @@ func RequireAuth(c fiber.Ctx) error {
 }
 
 // Sets up routing rules and middleware for Fiber.
-func ConfigureFiberRoutes(app *fiber.App) {
+func RegisterRoutes(app *fiber.App) {
 	app.Use(csrf.New(csrf.Config{
 		Extractor: extractors.Chain(
 			extractors.FromHeader("X-CSRF-Token"),
@@ -74,35 +73,7 @@ func ConfigureFiberRoutes(app *fiber.App) {
 
 	app.Use(RequireAuth)
 
-	auth := app.Group("/auth")
-
-	auth.Get("/callback", a.Callback)
-	auth.Get("/login", a.Login)
-	auth.Post("/logout", a.Logout)
-
-	app.Get("/", Index)
-	app.Get("/logged_out", LoggedOut)
-
 	v1 := app.Group("/api/v1")
 	users := v1.Group("/users")
 	users.Get("/", ListUsers)
-}
-
-func Index(c fiber.Ctx) error {
-	sess := session.FromContext(c)
-	if sess == nil {
-		return c.Status(fiber.StatusUnauthorized).SendString("No session found for user but was required!")
-	}
-
-	name := sess.Get("user_sub")
-	return c.Render("pages/index", fiber.Map{
-		"PageTitle": "Home",
-		"Name":      name,
-	}, "layouts/base")
-}
-
-func LoggedOut(c fiber.Ctx) error {
-	return c.Render("pages/logged_out", fiber.Map{
-		"PageTitle": "Logged out",
-	}, "layouts/base")
 }
