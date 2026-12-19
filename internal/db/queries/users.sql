@@ -20,3 +20,6 @@ UPDATE users SET enabled = ? WHERE sub = ?;
 -- Fails while the user still owns mailboxes (FK without cascade); their aliases are removed.
 -- name: DeleteUser :exec
 DELETE FROM users WHERE sub = ?;
+
+-- name: IsAdmin :one
+SELECT admin FROM users WHERE sub = ?;

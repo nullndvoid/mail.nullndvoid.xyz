@@ -20,7 +20,7 @@ func (q *Queries) DeleteUser(ctx context.Context, sub string) error {
 }
 
 const getUser = `-- name: GetUser :one
-SELECT sub, username, display_name, enabled, created_at, last_login_at FROM users WHERE sub = ?
+SELECT sub, username, display_name, enabled, created_at, last_login_at, admin FROM users WHERE sub = ?
 `
 
 func (q *Queries) GetUser(ctx context.Context, sub string) (User, error) {
@@ -33,12 +33,24 @@ func (q *Queries) GetUser(ctx context.Context, sub string) (User, error) {
 		&i.Enabled,
 		&i.CreatedAt,
 		&i.LastLoginAt,
+		&i.Admin,
 	)
 	return i, err
 }
 
+const isAdmin = `-- name: IsAdmin :one
+SELECT admin FROM users WHERE sub = ?
+`
+
+func (q *Queries) IsAdmin(ctx context.Context, sub string) (bool, error) {
+	row := q.db.QueryRowContext(ctx, isAdmin, sub)
+	var admin bool
+	err := row.Scan(&admin)
+	return admin, err
+}
+
 const listUsers = `-- name: ListUsers :many
-SELECT sub, username, display_name, enabled, created_at, last_login_at FROM users ORDER BY username
+SELECT sub, username, display_name, enabled, created_at, last_login_at, admin FROM users ORDER BY username
 `
 
 func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
@@ -57,6 +69,7 @@ func (q *Queries) ListUsers(ctx context.Context) ([]User, error) {
 			&i.Enabled,
 			&i.CreatedAt,
 			&i.LastLoginAt,
+			&i.Admin,
 		); err != nil {
 			return nil, err
 		}
@@ -92,7 +105,7 @@ ON CONFLICT (sub) DO UPDATE SET
   username      = excluded.username,
   display_name  = excluded.display_name,
   last_login_at = excluded.last_login_at
-RETURNING sub, username, display_name, enabled, created_at, last_login_at
+RETURNING sub, username, display_name, enabled, created_at, last_login_at, admin
 `
 
 type UpsertUserParams struct {
@@ -112,6 +125,7 @@ func (q *Queries) UpsertUser(ctx context.Context, arg UpsertUserParams) (User, e
 		&i.Enabled,
 		&i.CreatedAt,
 		&i.LastLoginAt,
+		&i.Admin,
 	)
 	return i, err
 }

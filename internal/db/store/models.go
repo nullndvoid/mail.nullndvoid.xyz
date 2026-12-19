@@ -58,4 +58,5 @@ type User struct {
 	Enabled     bool           `json:"enabled"`
 	CreatedAt   string         `json:"created_at"`
 	LastLoginAt sql.NullString `json:"last_login_at"`
+	Admin       bool           `json:"admin"`
 }
