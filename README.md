@@ -34,13 +34,27 @@ docker compose -f compose.yaml -f compose.dev.yaml up --build -d
 sqlite3 data/main.db < db/seed/dev.sql
 ```
 
-# Environment Variables
+# Environment Variables / Configuration
 
-- `BASE_URL`. **Required**
-- `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`: Used for auth. **Required**
-- `OAUTH2_REDIRECT_URL`: Used for auth. **Set this to `$BASE_URL/auth/callback`.**
-- `DATABASE_URI`: The URI to the database file. This should be a path. **Required**.
-- `SERVER_ADDRESS`: The address to pass to Fiber. Not required, but will default to `:3000`.
-- `SHUTDOWN_TIMEOUT_SECS`: The number of seconds to wait for graceful cleanup before forced exit.
-- `SUPPRESS_DOTENV_ERROR`: Used in Docker since there's no point copying .env over when Docker Compose exists.
-- `DEV_UID` / `DEV_GID`: Dev container only. The user and group the container runs as, so files it writes to `data/` and `tmp/`.
+Most options can be passed by configuration file or the environment. For secrets, you may want to consider not passing via environment, as this may be readable by other processes on the system.
+
+[See an example config in this repo.](./config.toml)
+
+**Note:** `DEV_UID` / `DEV_GID` are just used to ensure your user retains ownership of the database and other files the software creates. They are only needed when running the development container.
+
+| Environment variable      | Config key                | Default        | Required                      | Description                                                                                                                                                                            |
+|---------------------------|---------------------------|----------------|-------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `MAIL_CONFIG`             | n/a (env only)            | `config.toml`  | No                            | Path to the TOML config file. Read by `main`, not by the config package.                                                                                                               |
+| `ENVIRONMENT`             | n/a (env only)            | empty          | No                            | Set to `dev` (case-insensitive) to load templates from disk with reloading instead of the embedded copy.                                                                               |
+| `SITE_NAME`               | `site.name`               | `Mail`         | No                            | Site name shown in templates.                                                                                                                                                          |
+| `BASE_URL`                | `site.base_url`           | none           | Yes                           | Public URL of the site, for example `https://mail.docker.test`. A trailing slash is removed. The OAuth2 redirect URL is derived from it as `<base_url>/auth/callback`.                 |
+| `ADMIN_NAME`              | `admin.name`              | empty          | No                            | Name of the person responsible for the site.                                                                                                                                           |
+| `ADMIN_EMAIL`             | `admin.email`             | empty          | No                            | Contact address for the site admin. Validated as an email address if set.                                                                                                              |
+| `SERVER_ADDRESS`          | `server.address`          | `:3000`        | No                            | Address passed to Fiber.                                                                                                                                                               |
+| `SHUTDOWN_TIMEOUT`        | `server.shutdown_timeout` | `10s`          | No                            | How long to wait for graceful shutdown. Accepts Go durations such as `10s` or `1m`. Must be greater than zero.                                                                         |
+| `DATABASE_URI`            | `database.path`           | `data/main.db` | No                            | Path to the SQLite database file.                                                                                                                                                      |
+| `OIDC_ISSUER`             | `auth.issuer`             | none           | Yes                           | OIDC issuer URL. For Kanidm this is `https://<host>/oauth2/openid/<client_id>` with no trailing slash.                                                                                 |
+| `OIDC_CLIENT_ID`          | `auth.client_id`          | none           | Yes                           | OAuth2 client ID.                                                                                                                                                                      |
+| `OIDC_CLIENT_SECRET`      | n/a (env only)            | none           | One of the two secret options | OAuth2 client secret. It cannot be set in the TOML file.                                                                                                                               |
+| `OIDC_CLIENT_SECRET_FILE` | `auth.client_secret_file` | none           | One of the two secret options | Path to a file containing the client secret, for example `/run/secrets/oidc_client_secret`. Surrounding whitespace is trimmed. Setting both this and `OIDC_CLIENT_SECRET` is an error. |
+
