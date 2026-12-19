@@ -9,7 +9,8 @@ func RegisterRoutes(app *fiber.App) {
 	auth := app.Group("/auth")
 
 	auth.Get("/callback", a.Callback)
-	auth.Get("/login", a.Login)
+	auth.Get("/login", Login)
+	auth.Post("/login", a.Login)
 	auth.Post("/logout", a.Logout)
 
 	app.Get("/", Index)
