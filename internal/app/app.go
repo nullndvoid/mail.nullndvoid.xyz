@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"log"
+	"net/http"
 	"net/url"
 	"os"
 	"strings"
@@ -11,11 +12,13 @@ import (
 	"codeberg.org/nullndvoid/mail/internal"
 	_ "codeberg.org/nullndvoid/mail/internal"
 	"codeberg.org/nullndvoid/mail/internal/db"
+	"codeberg.org/nullndvoid/mail/templates"
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/gofiber/fiber/v3"
 	"github.com/gofiber/fiber/v3/extractors"
 	"github.com/gofiber/fiber/v3/middleware/session"
 	"github.com/gofiber/storage/valkey"
+	"github.com/gofiber/template/html/v3"
 	"github.com/pkg/errors"
 	"golang.org/x/oauth2"
 )
@@ -102,7 +105,26 @@ func New() (*App, error) {
 		return nil, errors.Wrap(err, "Could not apply schemas to DB")
 	}
 
-	fiberApp := fiber.New()
+	var engine *html.Engine
+	if os.Getenv("ENVIRONMENT") == "DEV" {
+		engine = html.New("./templates", ".html")
+		engine.Reload(true)
+	} else {
+		engine = html.NewFileSystem(http.FS(templates.FS), ".html")
+	}
+
+	engine.Debug(true)
+
+	fiberApp := fiber.New(fiber.Config{
+		// We are sat behind a reverse proxy.
+		TrustProxy: true,
+		TrustProxyConfig: fiber.TrustProxyConfig{
+			Private: true,
+		},
+		Views:             engine,
+		PassLocalsToViews: true,
+	})
+
 	storage := valkey.New(valkey.Config{
 		URL: "redis://valkey:6379",
 	})

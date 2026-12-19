@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"log"
 	"net/url"
+	"strings"
 
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/gofiber/fiber/v3"
@@ -66,6 +67,15 @@ func Login(c fiber.Ctx) error {
 	return c.Redirect().To(url)
 }
 
+func safeRedirect(p string) string {
+	if len(p) == 0 || p[0] != '/' ||
+		strings.HasPrefix(p, "//") || strings.Contains(p, `\`) ||
+		strings.HasPrefix(p, "/auth/") {
+		return "/"
+	}
+	return p
+}
+
 func Callback(c fiber.Ctx) error {
 	state := c.Cookies(cookieState)
 	nonce := c.Cookies(cookieNonce)
@@ -117,7 +127,9 @@ func Callback(c fiber.Ctx) error {
 	}
 
 	var claims struct {
-		Sub string `json:"sub"`
+		Sub               string `json:"sub"`
+		PreferredUsername string `json:"preferred_username"`
+		Name              string `json:"name"`
 	}
 	if err := idt.Claims(&claims); err != nil || claims.Sub == "" {
 		log.Printf("callback: claims: %v", err)
@@ -134,9 +146,18 @@ func Callback(c fiber.Ctx) error {
 		log.Printf("callback: regenerate session: %v", err)
 		return c.Status(fiber.StatusInternalServerError).SendString("Session error")
 	}
-	sess.Set("user_sub", claims.Sub)
 
-	return c.Redirect().To("/")
+	sess.Set("user_sub", claims.Sub)
+	sess.Set("user_name", claims.PreferredUsername)
+
+	dest := "/"
+	if v, ok := sess.Get("auth_redirect_path").(string); ok {
+		dest = safeRedirect(v)
+	} else {
+		log.Printf("callback: auth_redirect_path was invalid %s. Reset to /", v)
+	}
+
+	return c.Redirect().To(dest)
 }
 
 func Logout(c fiber.Ctx) error {
