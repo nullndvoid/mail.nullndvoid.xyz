@@ -20,4 +20,5 @@ func ConfigureFiberRoutes(app *fiber.App) {
 
 	auth.Get("callback", a.Callback)
 	auth.Get("login", a.Login)
+	auth.Post("logout", a.Logout)
 }

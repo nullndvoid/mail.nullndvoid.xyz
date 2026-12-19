@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"log"
+	"net/url"
 	"os"
 	"os/signal"
 	"strconv"
@@ -43,8 +44,10 @@ const (
 // Set by the compiler for logging purposes.
 var version = "dev"
 
-// Starts the server or returns an error if something failed on initialisation.
-func startServer(addr string) (*app.App, error) {
+// Sets up the server or returns an error if something failed on initialisation.
+// Does not start the server, such that required state can be set up before listening.
+// This is ("parent", *app.App).
+func makeServer() (*app.App, error) {
 	log.Printf("mail.nullndvoid.xyz %s starting...", version)
 
 	dbUri := os.Getenv("DATABASE_URI")
@@ -111,7 +114,30 @@ func startServer(addr string) (*app.App, error) {
 
 	verifier := provider.Verifier(&oidc.Config{ClientID: oauthCfg.ClientID})
 
-	return app.NewApp(conn, fiberApp, oauthCfg, verifier), nil
+	var disc struct {
+		EndSessionEndpoint string `json:"end_session_endpoint"`
+	}
+	if err := provider.Claims(&disc); err != nil {
+		return nil, errors.Wrap(err, "Could not fetch end session endpoint from IDP.")
+	}
+
+	baseUrl, set := os.LookupEnv("BASE_URL")
+	if !set {
+		return nil, errors.New("BASE_URL was not set!")
+	}
+
+	if _, err := url.Parse(baseUrl); err != nil {
+		return nil, errors.Wrap(err, "Invalid BASE_URL.")
+	}
+
+	return app.NewApp(
+		conn,
+		fiberApp,
+		oauthCfg,
+		verifier,
+		disc.EndSessionEndpoint,
+		baseUrl,
+	), nil
 }
 
 func main() {
@@ -127,7 +153,7 @@ func main() {
 		addr = DefaultServerAddress
 	}
 
-	srv, err := startServer(addr)
+	srv, err := makeServer()
 	if err != nil {
 		log.Println(err)
 		os.Exit(1)

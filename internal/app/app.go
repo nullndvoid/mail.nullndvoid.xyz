@@ -11,14 +11,23 @@ import (
 )
 
 type App struct {
-	DB       *sql.DB
-	Fiber    *fiber.App
-	OauthCfg *oauth2.Config
-	Verifier *oidc.IDTokenVerifier
+	DB                 *sql.DB
+	Fiber              *fiber.App
+	OauthCfg           *oauth2.Config
+	Verifier           *oidc.IDTokenVerifier
+	EndSessionEndpoint string
+	BaseURL            string
 }
 
-func NewApp(db *sql.DB, fiber *fiber.App, oauthConfig *oauth2.Config, verifier *oidc.IDTokenVerifier) *App {
-	return &App{db, fiber, oauthConfig, verifier}
+func NewApp(
+	db *sql.DB,
+	fiber *fiber.App,
+	oauthConfig *oauth2.Config,
+	verifier *oidc.IDTokenVerifier,
+	endSessionEndpoint string,
+	baseUrl string,
+) *App {
+	return &App{db, fiber, oauthConfig, verifier, endSessionEndpoint, baseUrl}
 }
 
 // Shuts the server down gracefully, respecting the deadline in ctx.

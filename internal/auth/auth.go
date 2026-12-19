@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"encoding/base64"
 	"log"
+	"net/url"
 
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/gofiber/fiber/v3"
@@ -135,4 +136,30 @@ func Callback(c fiber.Ctx) error {
 	sess.Set("user_sub", claims.Sub)
 
 	return c.Redirect().To("/")
+}
+
+func Logout(c fiber.Ctx) error {
+	app, err := a.FetchFromFiber(c)
+	if err != nil {
+		log.Printf("logout: fetch app: %v", err)
+		return c.Status(fiber.StatusBadGateway).SendString("Logout failed")
+	}
+
+	sess := session.FromContext(c)
+	idt, _ := sess.Get("id_token").(string)
+	if err := sess.Destroy(); err != nil {
+		log.Printf("logout: destroy session: %v", err)
+	}
+
+	// Fallback if the IDP doesn't support sign out.
+	if app.EndSessionEndpoint == "" || idt == "" {
+		return c.Redirect().To("/")
+	}
+
+	q := url.Values{}
+
+	q.Set("id_token_hint", idt)
+	q.Set("post_logout_redirect_uri", app.BaseURL)
+
+	return c.Redirect().To(app.EndSessionEndpoint + "?" + q.Encode())
 }

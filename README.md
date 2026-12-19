@@ -36,8 +36,9 @@ sqlite3 data/main.db < db/seed/dev.sql
 
 # Environment Variables
 
+- `BASE_URL`. **Required**
 - `OIDC_ISSUER`, `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET`: Used for auth. **Required**
-- `OAUTH2_REDIRECT_URL`: Used for auth. **Set this in production.**
+- `OAUTH2_REDIRECT_URL`: Used for auth. **Set this to `$BASE_URL/auth/callback`.**
 - `DATABASE_URI`: The URI to the database file. This should be a path. **Required**.
 - `SERVER_ADDRESS`: The address to pass to Fiber. Not required, but will default to `:3000`.
 - `SHUTDOWN_TIMEOUT_SECS`: The number of seconds to wait for graceful cleanup before forced exit.
