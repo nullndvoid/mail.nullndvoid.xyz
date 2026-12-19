@@ -37,3 +37,6 @@ data/*
 
 tls/*
 !tls/.gitkeep
+
+secrets/*
+!secrets/.gitkeep
