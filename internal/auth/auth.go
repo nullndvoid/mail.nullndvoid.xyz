@@ -179,7 +179,7 @@ func Logout(c fiber.Ctx) error {
 		log.Printf("logout: destroy session: %v", err)
 	}
 
-	logged_out_url := app.BaseURL + "/logged_out"
+	logged_out_url := app.Config.Site.BaseURL + "/logged_out"
 
 	// Fallback if the IDP doesn't support sign out.
 	if app.EndSessionEndpoint == "" || idt == "" {

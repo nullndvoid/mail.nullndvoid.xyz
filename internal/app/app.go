@@ -5,9 +5,7 @@ import (
 	"database/sql"
 	"log"
 	"net/http"
-	"net/url"
 	"os"
-	"strings"
 
 	"codeberg.org/nullndvoid/mail/internal"
 	"codeberg.org/nullndvoid/mail/internal/config"
@@ -34,9 +32,8 @@ type App struct {
 	OauthCfg           *oauth2.Config
 	Verifier           *oidc.IDTokenVerifier
 	EndSessionEndpoint string
-	// Trailing slashes are dropped.
-	BaseURL string
-	Config  *config.Config
+	BuildVersion       string
+	Config             *config.Config
 }
 
 func newApp(
@@ -45,8 +42,8 @@ func newApp(
 	oauthConfig *oauth2.Config,
 	verifier *oidc.IDTokenVerifier,
 	endSessionEndpoint string,
-	baseUrl string,
 	config *config.Config,
+	buildVersion string,
 ) *App {
 	q := store.New(db)
 	return &App{
@@ -56,7 +53,7 @@ func newApp(
 		oauthConfig,
 		verifier,
 		endSessionEndpoint,
-		baseUrl,
+		buildVersion,
 		config,
 	}
 }
@@ -92,7 +89,7 @@ func (app *App) Shutdown(ctx context.Context) error {
 //
 // Setup routes after calling this.
 // api.ConfigureFiberRoutes(fiberApp)
-func New(cfg *config.Config) (*App, error) {
+func New(cfg *config.Config, buildVersion string) (*App, error) {
 	log.Println("Server initialising...")
 
 	dbPath := cfg.Database.Path
@@ -171,20 +168,14 @@ func New(cfg *config.Config) (*App, error) {
 		return nil, errors.Wrap(err, "Could not fetch end session endpoint from IDP.")
 	}
 
-	baseUrl := cfg.Site.BaseURL
-	if _, err := url.Parse(baseUrl); err != nil {
-		return nil, errors.Wrap(err, "Invalid BASE_URL.")
-	}
-	baseUrl = strings.TrimSuffix(baseUrl, "/")
-
 	return newApp(
 		conn,
 		fiberApp,
 		oauthCfg,
 		verifier,
 		disc.EndSessionEndpoint,
-		baseUrl,
 		cfg,
+		buildVersion,
 	), nil
 }
 

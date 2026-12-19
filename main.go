@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"syscall"
 	"time"
 
@@ -15,9 +16,12 @@ import (
 )
 
 // Set by the compiler for logging purposes.
-var version = "dev"
+var version = ""
 
 func main() {
+	buildVersion := buildVersion()
+	log.Printf("This is mail v%s", buildVersion)
+
 	path := os.Getenv("MAIL_CONFIG")
 	if path == "" {
 		path = "config.toml"
@@ -27,18 +31,17 @@ func main() {
 		log.Fatal(err)
 	}
 
-	log.Printf("Starting mail v%s...", version)
-
-	srv, err := app.New(cfg)
+	application, err := app.New(cfg, buildVersion)
 	if err != nil {
 		log.Fatal(err)
 		os.Exit(1)
 	}
 
-	api.RegisterRoutes(srv.Fiber)
-	web.RegisterRoutes(srv.Fiber)
+	api.RegisterMiddleware(application.Fiber, buildVersion)
+	api.RegisterRoutes(application.Fiber)
+	web.RegisterRoutes(application.Fiber)
 
-	app.Run(srv, cfg.Server.Address)
+	app.Run(application, cfg.Server.Address)
 
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit,
@@ -58,7 +61,43 @@ func main() {
 	)
 	defer cancel()
 
-	if err := srv.Shutdown(ctx); err != nil {
+	if err := application.Shutdown(ctx); err != nil {
 		log.Fatalf("Server shutdown failed: %s", err)
 	}
+}
+
+// Uses tagged version, 'dirty' version, falls back to just dev
+// if no VCS information is present or in the binary.
+func buildVersion() string {
+	if version != "" {
+		return version
+	}
+
+	bi, ok := debug.ReadBuildInfo()
+	if !ok {
+		return "dev"
+	}
+
+	if v := bi.Main.Version; v != "" && v != "(devel)" {
+		return v
+	}
+
+	var rev, modified string
+	for _, s := range bi.Settings {
+		switch s.Key {
+		case "vcs.revision":
+			rev = s.Value
+		case "vcs.modified":
+			modified = s.Value
+		}
+	}
+	if len(rev) >= 7 {
+		v := "dev-" + rev[:7]
+		if modified == "true" {
+			v += "-dirty"
+		}
+		return v
+	}
+
+	return "dev"
 }
