@@ -15,5 +15,6 @@ func RegisterRoutes(app *fiber.App) {
 
 	app.Get("/", Index)
 	app.Get("/logged_out", LoggedOut)
+	app.Get("/users", Users)
 
 }

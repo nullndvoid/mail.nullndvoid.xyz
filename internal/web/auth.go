@@ -11,7 +11,7 @@ import (
 func Login(c fiber.Ctx) error {
 	app, err := a.FetchFromFiber(c)
 	if err != nil {
-		log.Printf("callback: fetch app: %v", err)
+		log.Printf("login: fetch app: %v", err)
 		return c.Status(fiber.StatusBadGateway).SendString("Something went wrong trying to login. Please try again in a moment.")
 	}
 

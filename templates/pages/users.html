@@ -1,0 +1,16 @@
+<h1>Users</h1>
+
+<table>
+    <tr>
+        <td>
+            Username
+        </td>
+        <td>
+            Name
+        </td>
+    </tr>
+    {{range .Users}}
+    <td>{{.Username}}</td>
+    <td>{{.DisplayName}}</td>
+    {{end}}
+</table>
