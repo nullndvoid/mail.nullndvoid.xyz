@@ -142,13 +142,19 @@ func Callback(c fiber.Ctx) error {
 		return c.Status(fiber.StatusInternalServerError).SendString("Session error")
 	}
 
+	if err := app.Users.StoreLogin(c.Context(), claims.Sub, claims.PreferredUsername, claims.Name); err != nil {
+		log.Printf("callback: %v", err)
+		return c.Status(fiber.StatusInternalServerError).SendString("Login failed")
+	}
+
 	if err := sess.Regenerate(); err != nil {
 		log.Printf("callback: regenerate session: %v", err)
 		return c.Status(fiber.StatusInternalServerError).SendString("Session error")
 	}
 
 	sess.Set("user_sub", claims.Sub)
-	sess.Set("user_name", claims.PreferredUsername)
+	sess.Set("user_display_name", claims.PreferredUsername)
+	sess.Set("user_name", claims.Name)
 
 	dest := "/"
 	if v, ok := sess.Get("auth_redirect_path").(string); ok {

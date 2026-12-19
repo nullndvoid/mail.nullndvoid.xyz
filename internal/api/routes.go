@@ -76,12 +76,16 @@ func ConfigureFiberRoutes(app *fiber.App) {
 
 	auth := app.Group("/auth")
 
-	auth.Get("callback", a.Callback)
-	auth.Get("login", a.Login)
-	auth.Post("logout", a.Logout)
+	auth.Get("/callback", a.Callback)
+	auth.Get("/login", a.Login)
+	auth.Post("/logout", a.Logout)
 
 	app.Get("/", Index)
 	app.Get("/logged_out", LoggedOut)
+
+	v1 := app.Group("/api/v1")
+	users := v1.Group("/users")
+	users.Get("/", ListUsers)
 }
 
 func Index(c fiber.Ctx) error {

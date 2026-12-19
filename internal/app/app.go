@@ -10,8 +10,9 @@ import (
 	"strings"
 
 	"codeberg.org/nullndvoid/mail/internal"
-	_ "codeberg.org/nullndvoid/mail/internal"
 	"codeberg.org/nullndvoid/mail/internal/db"
+	"codeberg.org/nullndvoid/mail/internal/db/store"
+	"codeberg.org/nullndvoid/mail/internal/service"
 	"codeberg.org/nullndvoid/mail/templates"
 	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/gofiber/fiber/v3"
@@ -26,6 +27,7 @@ import (
 type App struct {
 	DB                 *sql.DB
 	Fiber              *fiber.App
+	Users              *service.Users
 	OauthCfg           *oauth2.Config
 	Verifier           *oidc.IDTokenVerifier
 	EndSessionEndpoint string
@@ -41,7 +43,16 @@ func newApp(
 	endSessionEndpoint string,
 	baseUrl string,
 ) *App {
-	return &App{db, fiber, oauthConfig, verifier, endSessionEndpoint, baseUrl}
+	q := store.New(db)
+	return &App{
+		db,
+		fiber,
+		service.NewUsers(q),
+		oauthConfig,
+		verifier,
+		endSessionEndpoint,
+		baseUrl,
+	}
 }
 
 // Shuts the server down gracefully, respecting the deadline in ctx.
