@@ -21,5 +21,3 @@ UPDATE users SET enabled = ? WHERE sub = ?;
 -- name: DeleteUser :exec
 DELETE FROM users WHERE sub = ?;
 
--- name: IsAdmin :one
-SELECT admin FROM users WHERE sub = ?;

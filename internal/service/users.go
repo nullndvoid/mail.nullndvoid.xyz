@@ -47,12 +47,12 @@ func (u *Users) GetAll(c context.Context, sub string) ([]store.User, error) {
 }
 
 func (u *Users) isAdmin(c context.Context, sub string) bool {
-	admin, err := u.queries.IsAdmin(c, sub)
+	admin, err := u.queries.GetUser(c, sub)
 	if err != nil {
 		log.Printf("couldn't check if %q is an admin: %s", sub, err)
 
 		return false
 	}
 
-	return admin
+	return Perm(admin.Permissions).Has(PermAdmin)
 }
