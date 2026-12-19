@@ -2,15 +2,15 @@ services:
   app:
     image: mail:alpha
     container_name: mail
-    env_file:
-      - .env
+    environment:
+      OIDC_CLIENT_SECRET_FILE: /run/secrets/oidc_client_secret
+      MAIL_CONFIG: /var/lib/mail-admin/config.toml
+    secrets:
+      - oidc_client_secret
     build:
       context: .
       dockerfile: Dockerfile
-    restart: unless-stopped    
-    # ports:
-    #   - "127.0.0.1:3000:3000"
-
+    restart: unless-stopped
     # Change to suit the user required in your deployment.
     user: "990:989"
     volumes:
@@ -81,3 +81,6 @@ volumes:
 networks:
   proxy:
     name: proxy
+secrets:
+  oidc_client_secret:
+    file: ./secrets/oidc_client_secret
