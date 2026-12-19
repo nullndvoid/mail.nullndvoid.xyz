@@ -12,6 +12,7 @@ import (
 	"github.com/gofiber/fiber/v3/middleware/session"
 	"golang.org/x/oauth2"
 
+	_ "codeberg.org/nullndvoid/mail/internal"
 	a "codeberg.org/nullndvoid/mail/internal/app"
 )
 
@@ -151,15 +152,17 @@ func Logout(c fiber.Ctx) error {
 		log.Printf("logout: destroy session: %v", err)
 	}
 
+	logged_out_url := app.BaseURL + "/logged_out"
+
 	// Fallback if the IDP doesn't support sign out.
 	if app.EndSessionEndpoint == "" || idt == "" {
-		return c.Redirect().To("/")
+		return c.Redirect().To("/logged_out")
 	}
 
 	q := url.Values{}
 
 	q.Set("id_token_hint", idt)
-	q.Set("post_logout_redirect_uri", app.BaseURL)
+	q.Set("post_logout_redirect_uri", logged_out_url)
 
 	return c.Redirect().To(app.EndSessionEndpoint + "?" + q.Encode())
 }
