@@ -5,43 +5,40 @@ import (
 	"log"
 	"os"
 	"os/signal"
-	"strconv"
 	"syscall"
 	"time"
 
-	"codeberg.org/nullndvoid/mail/internal"
 	"codeberg.org/nullndvoid/mail/internal/api"
 	"codeberg.org/nullndvoid/mail/internal/app"
+	"codeberg.org/nullndvoid/mail/internal/config"
 	"codeberg.org/nullndvoid/mail/internal/web"
-	"github.com/joho/godotenv"
-	_ "github.com/mattn/go-sqlite3"
 )
 
 // Set by the compiler for logging purposes.
 var version = "dev"
 
 func main() {
-	if err := godotenv.Load(".env"); err != nil {
-		if os.Getenv("SUPPRESS_DOTENV_ERROR") == "" {
-			log.Printf("Could not load .env: %s.", err)
-		}
+	path := os.Getenv("MAIL_CONFIG")
+	if path == "" {
+		path = "config.toml"
 	}
-
-	addr := os.Getenv("SERVER_ADDRESS")
-	if addr == "" {
-		log.Printf("Got no value for SERVER_ADDRESS. Defaulting to %s", internal.DefaultServerAddress)
-		addr = internal.DefaultServerAddress
+	cfg, err := config.Load(path)
+	if err != nil {
+		log.Fatal(err)
 	}
 
 	log.Printf("Starting mail v%s...", version)
-	srv, err := app.New()
+
+	srv, err := app.New(cfg)
 	if err != nil {
-		log.Println(err)
+		log.Fatal(err)
 		os.Exit(1)
 	}
+
 	api.RegisterRoutes(srv.Fiber)
 	web.RegisterRoutes(srv.Fiber)
-	app.Run(srv, addr)
+
+	app.Run(srv, cfg.Server.Address)
 
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit,
@@ -52,17 +49,7 @@ func main() {
 
 	<-quit
 
-	shutdownTimeoutSecs := internal.DefaultShutdownTimeoutSeconds
-	shutdownTimeoutStr, set := os.LookupEnv("SHUTDOWN_TIMEOUT_SECS")
-	shutdownTimeoutRaw, err := strconv.Atoi(shutdownTimeoutStr)
-
-	if err == nil {
-		shutdownTimeoutSecs = shutdownTimeoutRaw
-	} else if set {
-		log.Printf("Invalid SHUTDOWN_TIMEOUT_SECS. Defaulting shutdown timeout to %d seconds",
-			internal.DefaultShutdownTimeoutSeconds)
-	}
-
+	shutdownTimeoutSecs := cfg.Server.ShutdownTimeout.Std()
 	log.Printf("Shutting down server... (timeout %ds)", shutdownTimeoutSecs)
 
 	ctx, cancel := context.WithTimeout(
@@ -72,7 +59,6 @@ func main() {
 	defer cancel()
 
 	if err := srv.Shutdown(ctx); err != nil {
-		log.Printf("Server shutdown failed: %s", err)
-		os.Exit(1)
+		log.Fatalf("Server shutdown failed: %s", err)
 	}
 }

@@ -1,0 +1,20 @@
+[site]
+name = "Mail"
+base_url = "https://mail.docker.localhost"
+
+[admin]
+name = "Jacob"
+email = "jacob@nullndvoid.xyz"
+
+[server]
+address = ":3000"
+shutdown_timeout = "10s"
+
+[database]
+path = "/data/main.db"
+
+[auth]
+issuer = "https://idm.nullndvoid-auth.dev/oauth2/openid/mail-dev"
+client_id = "mail-dev"
+# client_secret is passed in the environment, or you can pass a file:
+# client_secret_file = "/run/secrets/client_secret"

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"codeberg.org/nullndvoid/mail/internal"
+	"codeberg.org/nullndvoid/mail/internal/config"
 	"codeberg.org/nullndvoid/mail/internal/db"
 	"codeberg.org/nullndvoid/mail/internal/db/store"
 	"codeberg.org/nullndvoid/mail/internal/service"
@@ -22,6 +23,8 @@ import (
 	"github.com/gofiber/template/html/v3"
 	"github.com/pkg/errors"
 	"golang.org/x/oauth2"
+
+	_ "github.com/mattn/go-sqlite3"
 )
 
 type App struct {
@@ -33,6 +36,7 @@ type App struct {
 	EndSessionEndpoint string
 	// Trailing slashes are dropped.
 	BaseURL string
+	Config  *config.Config
 }
 
 func newApp(
@@ -42,6 +46,7 @@ func newApp(
 	verifier *oidc.IDTokenVerifier,
 	endSessionEndpoint string,
 	baseUrl string,
+	config *config.Config,
 ) *App {
 	q := store.New(db)
 	return &App{
@@ -52,6 +57,7 @@ func newApp(
 		verifier,
 		endSessionEndpoint,
 		baseUrl,
+		config,
 	}
 }
 
@@ -86,16 +92,11 @@ func (app *App) Shutdown(ctx context.Context) error {
 //
 // Setup routes after calling this.
 // api.ConfigureFiberRoutes(fiberApp)
-func New() (*App, error) {
+func New(cfg *config.Config) (*App, error) {
 	log.Println("Server initialising...")
 
-	dbUri := os.Getenv("DATABASE_URI")
-	if dbUri == "" {
-		log.Printf("Please set DATABASE_URI!")
-		return nil, errors.New("Please set DATABASE_URI")
-	}
-
-	dsn := "file:" + dbUri + "?_foreign_keys=on&_journal_mode=DELETE&_busy_timeout=5000"
+	dbPath := cfg.Database.Path
+	dsn := "file:" + dbPath + "?_foreign_keys=on&_journal_mode=DELETE&_busy_timeout=5000"
 
 	log.Printf("Opening database at %s", dsn)
 
@@ -108,7 +109,7 @@ func New() (*App, error) {
 		return nil, errors.Wrap(err, "Failed to connect to DB")
 	}
 
-	if err := os.Chmod(dbUri, 0o660); err != nil {
+	if err := os.Chmod(dbPath, 0o660); err != nil {
 		return nil, errors.Wrap(err, "Failed to make DB group-writable")
 	}
 
@@ -117,7 +118,7 @@ func New() (*App, error) {
 	}
 
 	var engine *html.Engine
-	if os.Getenv("ENVIRONMENT") == "dev" {
+	if cfg.Env == "dev" {
 		engine = html.New("./templates", ".html")
 		engine.Reload(true)
 	} else {
@@ -148,20 +149,15 @@ func New() (*App, error) {
 		Extractor:       extractors.FromCookie("__Host-session_id"),
 	}))
 
-	provider, err := oidc.NewProvider(context.TODO(), os.Getenv("OIDC_ISSUER"))
+	provider, err := oidc.NewProvider(context.TODO(), cfg.Auth.Issuer)
 	if err != nil {
 		return nil, errors.Wrap(err, "OIDC discovery failed")
 	}
 
-	redirect_url, set := os.LookupEnv("OAUTH2_REDIRECT_URL")
-	if !set {
-		redirect_url = internal.DefaultOauthRedirectURL
-	}
-
 	oauthCfg := &oauth2.Config{
-		ClientID:     os.Getenv("OIDC_CLIENT_ID"),
-		ClientSecret: os.Getenv("OIDC_CLIENT_SECRET"),
-		RedirectURL:  redirect_url,
+		ClientID:     cfg.Auth.ClientID,
+		ClientSecret: cfg.Auth.ClientSecret,
+		RedirectURL:  cfg.RedirectURL(),
 		Endpoint:     provider.Endpoint(),
 		Scopes:       []string{oidc.ScopeOpenID, "profile", "email"},
 	}
@@ -175,10 +171,7 @@ func New() (*App, error) {
 		return nil, errors.Wrap(err, "Could not fetch end session endpoint from IDP.")
 	}
 
-	baseUrl, set := os.LookupEnv("BASE_URL")
-	if !set {
-		return nil, errors.New("BASE_URL was not set!")
-	}
+	baseUrl := cfg.Site.BaseURL
 	if _, err := url.Parse(baseUrl); err != nil {
 		return nil, errors.Wrap(err, "Invalid BASE_URL.")
 	}
@@ -191,6 +184,7 @@ func New() (*App, error) {
 		verifier,
 		disc.EndSessionEndpoint,
 		baseUrl,
+		cfg,
 	), nil
 }
 
