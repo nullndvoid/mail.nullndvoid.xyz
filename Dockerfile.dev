@@ -7,7 +7,7 @@ ARG GID=1000
 
 # Install Air system-wide.
 RUN GOBIN=/usr/local/bin GOCACHE=/tmp/gocache GOMODCACHE=/tmp/gomod \
-    go install github.com/air-verse/air@v1.67.4 \
+    go install github.com/air-verse/air@v1.68.0 \
     && rm -rf /tmp/gocache /tmp/gomod
 
 # Go caches live in one user-owned dir, see go-cache volume in compose.dev.yaml.
