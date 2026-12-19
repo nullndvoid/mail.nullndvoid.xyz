@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"log"
 
 	"codeberg.org/nullndvoid/mail/internal/db/store"
 	"github.com/pkg/errors"
@@ -46,5 +47,12 @@ func (u *Users) GetAll(c context.Context, sub string) ([]store.User, error) {
 }
 
 func (u *Users) isAdmin(c context.Context, sub string) bool {
-	return false
+	admin, err := u.queries.IsAdmin(c, sub)
+	if err != nil {
+		log.Printf("couldn't check if %q is an admin: %s", sub, err)
+
+		return false
+	}
+
+	return admin
 }
