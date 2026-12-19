@@ -113,8 +113,6 @@ func New() (*App, error) {
 		engine = html.NewFileSystem(http.FS(templates.FS), ".html")
 	}
 
-	engine.Debug(true)
-
 	fiberApp := fiber.New(fiber.Config{
 		// We are sat behind a reverse proxy.
 		TrustProxy: true,
