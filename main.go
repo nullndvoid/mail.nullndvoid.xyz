@@ -15,7 +15,8 @@ import (
 	_ "github.com/mattn/go-sqlite3"
 	"github.com/pkg/errors"
 
-	repo "codeberg.org/nullndvoid/mail/db"
+	repo "codeberg.org/nullndvoid/mail/internal/db"
+	"codeberg.org/nullndvoid/mail/internal/api"
 )
 
 // How long the program should wait before shutdown.
@@ -30,12 +31,6 @@ var version = "dev"
 type App struct {
 	db    *sql.DB
 	fiber *fiber.App
-}
-
-// Sets up routing rules and middleware for Fiber.
-func configureFiberRoutes(app *fiber.App) {
-	api := app.Group("/api")
-	_ = api
 }
 
 // Starts the server or returns an error if something failed on initialisation.
@@ -71,7 +66,7 @@ func startServer(addr string) (*App, error) {
 
 	app := fiber.New()
 
-	configureFiberRoutes(app)
+	api.ConfigureFiberRoutes(app)
 
 	go func() {
 		if err := app.Listen(addr); err != nil {
