@@ -9,7 +9,7 @@ import (
 
 	_ "github.com/mattn/go-sqlite3"
 
-	"codeberg.org/nullndvoid/mail/db"
+	"codeberg.org/nullndvoid/mail/internal/db"
 )
 
 const SeedPath = "seed/dev.sql"

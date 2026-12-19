@@ -1,15 +1,23 @@
 package api
 
-import "github.com/gofiber/fiber/v3"
+import (
+	a "codeberg.org/nullndvoid/mail/internal/auth"
+	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/extractors"
+	"github.com/gofiber/fiber/v3/middleware/csrf"
+)
 
 // Sets up routing rules and middleware for Fiber.
 func ConfigureFiberRoutes(app *fiber.App) {
-	api := app.Group("/api")
-	_ = api
+	app.Use(csrf.New(csrf.Config{
+		Extractor: extractors.Chain(
+			extractors.FromHeader("X-CSRF-Token"),
+			extractors.FromForm("_csrf"),
+		),
+	}))
 
-	api.Get("hello", helloHandler)
-}
+	auth := app.Group("/auth")
 
-func helloHandler(c fiber.Ctx) error {
-	return c.SendString("Hello, world!")
+	auth.Get("callback", a.Callback)
+	auth.Get("login", a.Login)
 }

@@ -10,31 +10,41 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/coreos/go-oidc/v3/oidc"
 	"github.com/gofiber/fiber/v3"
+	"github.com/gofiber/fiber/v3/extractors"
+	"github.com/gofiber/fiber/v3/middleware/session"
+	"github.com/gofiber/storage/valkey"
+	"golang.org/x/oauth2"
+
 	"github.com/joho/godotenv"
 	_ "github.com/mattn/go-sqlite3"
 	"github.com/pkg/errors"
 
-	repo "codeberg.org/nullndvoid/mail/internal/db"
 	"codeberg.org/nullndvoid/mail/internal/api"
+	"codeberg.org/nullndvoid/mail/internal/app"
+	"codeberg.org/nullndvoid/mail/internal/db"
 )
 
-// How long the program should wait before shutdown.
-const DefaultShutdownTimeoutSeconds = 30
+const (
+	// How long the program should wait before shutdown.
+	DefaultShutdownTimeoutSeconds = 30
 
-// The default fiber server address to set if not given in environment.
-const DefaultServerAddress = ":3000"
+	// The default fiber server address to set if not given in environment.
+	DefaultServerAddress = ":3000"
+
+	DefaultSessionIdleTimeout     = 30 * time.Minute
+	DefaultSessionAbsoluteTimeout = 24 * time.Hour
+
+	// Override with OAUTH2_REDIRECT_URL
+	DefaultOauthRedirectURL = "https://mail.docker.localhost/auth/callback"
+)
 
 // Set by the compiler for logging purposes.
 var version = "dev"
 
-type App struct {
-	db    *sql.DB
-	fiber *fiber.App
-}
-
 // Starts the server or returns an error if something failed on initialisation.
-func startServer(addr string) (*App, error) {
+func startServer(addr string) (*app.App, error) {
 	log.Printf("mail.nullndvoid.xyz %s starting...", version)
 
 	dbUri := os.Getenv("DATABASE_URI")
@@ -60,48 +70,48 @@ func startServer(addr string) (*App, error) {
 		return nil, errors.Wrap(err, "Failed to make DB group-writable")
 	}
 
-	if err := repo.InitSchema(conn); err != nil {
+	if err := db.InitSchema(conn); err != nil {
 		return nil, errors.Wrap(err, "Could not apply schemas to DB")
 	}
 
-	app := fiber.New()
+	fiberApp := fiber.New()
+	storage := valkey.New(valkey.Config{
+		URL: "redis://valkey:6379",
+	})
 
-	api.ConfigureFiberRoutes(app)
+	fiberApp.Use(session.New(session.Config{
+		Storage:         storage,
+		CookieSecure:    true,  // HTTPS only
+		CookieHTTPOnly:  true,  // Prevent XSS
+		CookieSameSite:  "Lax", // CSRF protection
+		IdleTimeout:     DefaultSessionIdleTimeout,
+		AbsoluteTimeout: DefaultSessionAbsoluteTimeout,
+		Extractor:       extractors.FromCookie("__Host-session_id"),
+	}))
 
-	go func() {
-		if err := app.Listen(addr); err != nil {
-			err := errors.Wrap(err, "Failed to start fiber server")
+	api.ConfigureFiberRoutes(fiberApp)
 
-			log.Println(err)
-		}
-	}()
-
-	return &App{conn, app}, nil
-}
-
-// Shuts the server down gracefully, respecting the deadline in ctx.
-func (app *App) Shutdown(ctx context.Context) error {
-	shutdownErr := make(chan error)
-	go func() {
-		if err := app.fiber.Shutdown(); err != nil {
-			shutdownErr <- errors.Wrap(err, "Failed to shutdown fiber server")
-			return
-		}
-
-		shutdownErr <- nil
-	}()
-
-	// Wait for an error, if any.
-	if err := <-shutdownErr; err != nil {
-		return err
-	}
-
-	err := app.db.Close()
+	provider, err := oidc.NewProvider(context.TODO(), os.Getenv("OIDC_ISSUER"))
 	if err != nil {
-		return errors.Wrap(err, "Failed to close DB")
+		return nil, errors.Wrap(err, "OIDC discovery failed")
 	}
 
-	return nil
+	redirect_url, set := os.LookupEnv("OAUTH2_REDIRECT_URL")
+	if !set {
+		redirect_url = DefaultOauthRedirectURL
+	}
+
+	oauthCfg := &oauth2.Config{
+		ClientID:     os.Getenv("OIDC_CLIENT_ID"),
+		ClientSecret: os.Getenv("OIDC_CLIENT_SECRET"),
+		RedirectURL:  redirect_url,
+		Endpoint:     provider.Endpoint(),
+		Scopes:       []string{oidc.ScopeOpenID, "profile", "email"},
+	}
+
+	verifier := provider.Verifier(&oidc.Config{ClientID: oauthCfg.ClientID})
+
+	return app.NewApp(conn, fiberApp, oauthCfg, verifier), nil
 }
 
 func main() {
@@ -122,6 +132,15 @@ func main() {
 		log.Println(err)
 		os.Exit(1)
 	}
+
+	srv.Fiber.State().Set("parent", srv)
+	go func() {
+		if err := srv.Fiber.Listen(addr); err != nil {
+			err := errors.Wrap(err, "Failed to start fiber server")
+
+			log.Println(err)
+		}
+	}()
 
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit,
