@@ -16,7 +16,9 @@ I am also running Postfix and Dovecot, and SQLite acts as the source of truth fo
 - Install sqlc, e.g. `go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest`
 - Generate a self-signed certificate for development use or change the docker configs accordingly if you want to use Let's Encrypt to provision certs automatically, or another reverse proxy like Caddy.
   ```sh
-  openssl req -x509 -newkey rsa:2048 -keyout private.key -out certificate.crt -days 365 -nodes -addext "subjectAltName=DNS:*.docker.localhost,IP:127.0.0.1,IP:::1" -addext "basicConstraints=critical,CA:FALSE" -addext "extendedKeyUsage=serverAuth" -subj "/CN=*.docker.localhost"
+  mkcert -cert-file certificate.crt  -key-file private.key \
+  mail.docker.localhost "*.docker.localhost"
+  mkcert -install # You may need to do more work to trust the CA in your browser.
   ```
 - Run `docker compose -f compose.yaml up -d` to start the release container.
   - Or run `docker compose -f compose.yaml -f compose.dev.yaml up -d` to start a development
