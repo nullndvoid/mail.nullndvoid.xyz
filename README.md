@@ -8,12 +8,16 @@ Go `fiber` server, `sqlite3` DBMS. Migrations are handled by `goose`, and CRUD b
 
 Identity management is using OIDC, talking to a local container running [kanidm](https://kanidm.com), I just cache updated information in DBMS on fresh logins.
 
-I am also running Postfix and Dovecot, and our DBMS acts as the source of truth for both on my server.
+I am also running Postfix and Dovecot, and SQLite acts as the source of truth for both on my server.
 
 # Setup Instructions
 
 - Create a .env file with desired DATABASE_URI.
 - Install sqlc, e.g. `go install github.com/sqlc-dev/sqlc/cmd/sqlc@latest`
+- Generate a self-signed certificate for development use or change the docker configs accordingly if you want to use Let's Encrypt to provision certs automatically, or another reverse proxy like Caddy.
+  ```sh
+  openssl req -x509 -newkey rsa:2048 -keyout private.key -out certificate.crt -days 365 -nodes -addext "subjectAltName=DNS:localhost,IP:127.0.0.1,IP:[::1]" -addext "basicConstraints=critical,CA:FALSE" -addext "extendedKeyUsage=serverAuth"
+  ```
 - Run `docker compose -f compose.yaml up -d` to start the release container.
   - Or run `docker compose -f compose.yaml -f compose.dev.yaml up -d` to start a development
     container with hot reloading enabled.

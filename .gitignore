@@ -34,3 +34,6 @@ tmp
 # Local dev database
 data/*
 !data/.gitkeep
+
+tls/*
+!tls/.gitkeep

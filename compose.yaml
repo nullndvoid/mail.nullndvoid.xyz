@@ -1,6 +1,7 @@
 services:
   app:
     image: mail:alpha
+    container_name: mail
     env_file:
       - .env
     build:
@@ -10,9 +11,77 @@ services:
     environment:
       DATABASE_URI: /data/main.db
       SERVER_ADDRESS: ":3000"
-    ports:
-      - "127.0.0.1:3000:3000"
+    
+    # ports:
+    #   - "127.0.0.1:3000:3000"
+
     # Change to suit the user required in your deployment.
     user: "990:989"
     volumes:
       - /var/lib/mail-admin:/data
+    depends_on:
+      - valkey
+    networks:
+      - proxy
+    labels:
+      - "traefik.enable=true"
+      # You can update this however you like. I think I might keep Traefik here
+      # but stick it behind Caddy or something on my production server because I
+      # cba migrating to Traefik completely.
+      - "traefik.http.routers.mail.rule=Host(`mail.docker.localhost`)"
+      - "traefik.http.routers.mail.entrypoints=websecure"
+      - "traefik.http.routers.mail.tls=true"
+  valkey:
+    image: valkey/valkey:9.2.2-alpine
+    restart: unless-stopped
+    command: ["valkey-server", "--save", "60", "1", "--loglevel", "warning"]
+    volumes:
+      - valkey_store:/data
+    networks:
+      - proxy
+  traefik:
+    image: traefik:v3.8
+    container_name: traefik
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - proxy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./tls:/certs:ro
+      - ./dynamic:/dynamic:ro
+    command:
+      - "--entrypoints.web.address=:80"
+      - "--entrypoints.web.http.redirections.entrypoint.to=websecure"
+      - "--entrypoints.web.http.redirections.entrypoint.scheme=https"
+      - "--entrypoints.web.http.redirections.entrypoint.permanent=true"
+      - "--entrypoints.websecure.address=:443"
+      - "--entrypoints.websecure.http.tls=true"
+      
+      - "--providers.file.filename=/dynamic/tls.yaml"
+      
+      - "--api.dashboard=true"
+      - "--api.insecure=false"
+
+      - "--providers.docker=true"
+      - "--providers.docker.exposedbydefault=false"
+      - "--providers.docker.network=proxy"
+    labels:
+      - "traefik.enable=true"
+
+      - "traefik.http.routers.dashboard.rule=Host(`dashboard.docker.localhost`)"
+      - "traefik.http.routers.dashboard.entrypoints=websecure"
+      - "traefik.http.routers.dashboard.service=api@internal"
+      - "traefik.http.routers.dashboard.tls=true"
+
+      - "traefik.http.middlewares.dashboard-auth.basicauth.users=admin:$$apr1$$xYhwOvst$$BRXv3wKdZ5Wp.mDPd2KJu."
+      - "traefik.http.routers.dashboard.middlewares=dashboard-auth@docker"
+volumes:
+  valkey_store:
+networks:
+  proxy:
+    name: proxy
