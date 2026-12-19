@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log"
 	"net/mail"
 	"net/url"
 	"os"
@@ -67,7 +68,7 @@ func defaults() *Config {
 	c.Site.Name = "Mail"
 	c.Server.Address = ":3000"
 	c.Server.ShutdownTimeout = Duration(10 * time.Second)
-	c.Database.Path = "data/main.db"
+	c.Database.Path = "/data/main.db"
 
 	return c
 }
@@ -78,7 +79,7 @@ func Load(path string) (*Config, error) {
 	switch {
 	// We can find them via environment it seems.
 	case errors.Is(err, fs.ErrNotExist):
-
+		log.Println("config file not found, using environment instead")
 	case err != nil:
 		return nil, fmt.Errorf("config: read %s: %w", path, err)
 
@@ -113,7 +114,7 @@ func Load(path string) (*Config, error) {
 func (c *Config) validate() error {
 	var errs []error
 	issue := func(format string, args ...any) {
-		errs = append(errs, fmt.Errorf("config: "+format, args))
+		errs = append(errs, fmt.Errorf("config: "+format, args...))
 	}
 
 	checkUrl := func(name, v string) {
@@ -157,7 +158,7 @@ func (c *Config) validate() error {
 		}
 	}
 
-	return nil
+	return errors.Join(errs...)
 }
 
 func (c *Config) resolveSecrets() error {
